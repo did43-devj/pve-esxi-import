@@ -1,0 +1,51 @@
+# esxi-import.conf — configuration locale de esxi-import.sh
+# Copier ce fichier en « esxi-import.conf » (à côté du script) ou en /etc/esxi-import.conf, puis l'adapter.
+# C'est du bash « sourcé » : les variables d'environnement passées au lancement restent prioritaires.
+# Vérifier ensuite avec :  ./esxi-import.sh preflight
+# Toutes les valeurs ci-dessous sont des EXEMPLES (plages d'adresses réservées à la documentation).
+
+# --- Hôte ESXi source ---------------------------------------------------------
+# Laissé vide : le script prend le 1er stockage « ESXi » déclaré dans Proxmox (Datacenter > Stockage > Ajouter > ESXi)
+# et son mot de passe /etc/pve/priv/storage/<id>.pw. Sinon, renseigner :
+#ESXI_HOST="192.0.2.10"
+#PW_FILE="/root/.esxi-import.pw"        # fichier contenant UNIQUEMENT le mot de passe (chmod 600)
+#ESXI_USER="root"
+#DCPATH="ha-datacenter"                 # ESXi autonome ; ne pas changer sauf cas particulier
+
+# --- Transport : datastores VMware exportés en NFS (RECOMMANDÉ : ~1 To en 20 min) --
+# Nom du datastore tel qu'affiché dans ESXi  ->  serveur:/export  (monté en LECTURE SEULE sur le nœud Proxmox).
+# L'export NFS doit autoriser l'IP du nœud Proxmox qui lance les imports.
+NFSMAP["datastore-nfs-01"]="192.0.2.50:/export/vmware"
+#NFSMAP["datastore-nfs-02"]="198.51.100.20:/export/vm2"
+# Datastore VMFS (iSCSI/FC) monté VOUS-MÊME en lecture seule sur ce nœud : chemin local, jamais démonté par le script
+#NFSMAP["datastore-vmfs-01"]="/mnt/vmfs-ds1"
+# Datastore absent de NFSMAP : repli HTTPS mono-flux via ESXi (lent, sollicite hostd).
+#HTTPS_FALLBACK=1                        # 0 = refuser les datastores non NFS
+#HTTPS_LIMIT_RATE="50M"                  # bride du flux (format curl) si l'ESXi porte encore de la production
+#IMPORT_TMP="/var/tmp/esxi-import"       # dossier temporaire du téléchargement (défaut : auto)
+#NFS_MOUNTOPTS="ro,vers=3,nconnect=8,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2"
+
+# --- Réseau : port group VMware -> bridge (ou VNet SDN) Proxmox -----------------
+# Non listé : bridge homonyme exact, sinon rapprochement approximatif (signalé « À VÉRIFIER »), sinon bridge par défaut.
+NETMAP["VM Network"]="vmbr0"
+#NETMAP["PG-Serveurs"]="vnet-srv"
+#NETMAP["PG-Front"]="vnet-front"
+LINUX_BRIDGE="vmbr0"                     # bridge par défaut des VM Linux
+WINDOWS_BRIDGE="vmbr0"                   # bridge par défaut des VM Windows
+#NET_MTU="1500"
+
+# --- VM créées ------------------------------------------------------------------
+#CPU_MODEL="x86-64-v2-AES"               # x86-64-v3 / v4 si tous les nœuds le supportent (migration à chaud)
+#TARGET_STORAGE="local-lvm"              # repli seulement : le script choisit seul le stockage le moins chargé
+#DISK_FORMAT="qcow2"                     # qcow2 | raw  (stockages fichier uniquement ; LVM/ZFS/Ceph = format natif)
+#LINUX_DISK_CACHE="none"
+#WIN_DISK_CACHE="none"                   # writeback : voir docs/PITFALLS.md (O_DIRECT sur certains systèmes de fichiers)
+#WIN_NIC="virtio"                        # virtio | e1000
+#HA_DEFAULT="auto"                       # auto (on si cluster HA) | 1 | 0
+
+# --- Préparation invité / quarantaine ------------------------------------------
+#GUEST_PREP=1                            # 0 = « lift-and-shift » pur, aucune modification de l'invité (appliances)
+#VIRTIO_WIN_ISO="/var/lib/vz/template/iso/virtio-win.iso"   # détectée automatiquement sur les stockages ISO
+#QUAR_PREFIX="[Proxmox]"                 # préfixe donné à la VM source VMware après migration validée
+#SHUTDOWN_TIMEOUT=300
+#PARALLEL_LIST=3                         # rester modéré : hostd (ESXi) est fragile

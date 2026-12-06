@@ -1,0 +1,4 @@
+# configuration locale (contient adresses, noms de datastores et réseaux)
+esxi-import.conf
+*.pw
+*.log
