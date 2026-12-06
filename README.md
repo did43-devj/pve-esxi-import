@@ -36,7 +36,7 @@ L'assistant natif (Datacenter > Stockage > ESXi) est très bien pour quelques VM
 | | Assistant natif | esxi-import.sh |
 |---|---|---|
 | Lecture des disques | via l'API HTTPS d'ESXi (`hostd`) | **NFS direct en lecture seule**, sans solliciter `hostd` ; repli HTTPS mono-flux |
-| Débit observé | limité par `hostd` (une connexion HTTPS) | NFS : **une VM de 1 To en ~20 min** en conditions réelles (~850 Mo/s, selon baie et réseau) |
+| Débit observé | limité par `hostd` (une connexion HTTPS) | NFS : **une VM de 1 To en ~20 min** en conditions réelles (~850 Mo/s : baie source en 10 Gb/s (le facteur limitant), baie Proxmox en 25 Gb/s) |
 | Pilotes VirtIO Windows | à installer après coup | **injectés hors-ligne** (virt-v2v) : boot virtio-scsi direct |
 | VMware Tools | restent installés | retirés proprement (Windows) / purgés (Linux) |
 | IP statique Windows | perdue (nouvelle carte) | **réappliquée** au 1er démarrage |
@@ -182,7 +182,8 @@ Variables utiles au lancement : `GUEST_PREP=0` pour un *lift-and-shift* pur, san
 
 - ✅ Validé en production : hôtes ESXi gérés par vCenter (attaqués directement, hôte par hôte), datastores NFS, stockage Proxmox partagé de type
   « répertoire », qcow2, Debian, Ubuntu, CentOS 7/8, Oracle Linux, SLES 12, Windows Server 2016 à 2022, BIOS et UEFI.
-- ⏱ Ordre de grandeur mesuré en NFS : **1 To en ~20 minutes**.
+- ⏱ Ordre de grandeur mesuré en NFS : **1 To en ~20 minutes** (baie source en 10 Gb/s (le facteur limitant), baie Proxmox en 25 Gb/s ; le débit plafonne au maximum
+  pratique du lien source).
 - ⚠️ Ajouté pour la publication et **non éprouvé en production** : stockages non-fichier (LVM-thin, ZFS, Ceph,
   via `qm disk import`), `DISK_FORMAT=raw` piloté par le script, nœud seul sans HA. Le repli HTTPS mono-flux reprend
   une mécanique utilisée pendant la migration (alors en multi-flux), simplifiée à une connexion.

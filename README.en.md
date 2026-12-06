@@ -38,7 +38,7 @@ The native wizard (Datacenter > Storage > ESXi) is fine for a handful of VMs. Th
 | | Native wizard | esxi-import.sh |
 |---|---|---|
 | Disk reading | through the ESXi HTTPS API (`hostd`) | **direct read-only NFS**, no load on `hostd`; single-stream HTTPS fallback |
-| Observed throughput | limited by `hostd` (one HTTPS connection) | NFS: **a 1 TB VM in ~20 min** in real conditions (~850 MB/s, depending on array and network) |
+| Observed throughput | limited by `hostd` (one HTTPS connection) | NFS: **a 1 TB VM in ~20 min** in real conditions (~850 MB/s: source array on 10 Gb/s (the limiting factor), Proxmox array on 25 Gb/s) |
 | Windows VirtIO drivers | to install afterwards | **injected offline** (virt-v2v): direct virtio-scsi boot |
 | VMware Tools | left installed | cleanly removed (Windows) / purged (Linux) |
 | Windows static IP | lost (new NIC) | **re-applied** at first boot |
@@ -184,7 +184,8 @@ appliances), and `ESXI_HOST=… PW_FILE=…` to target another host.
 
 - ✅ Validated in production: vCenter-managed ESXi hosts (addressed directly, host by host), NFS datastores, shared directory-type Proxmox
   storage, qcow2, Debian, Ubuntu, CentOS 7/8, Oracle Linux, SLES 12, Windows Server 2016 to 2022, BIOS and UEFI.
-- ⏱ Measured order of magnitude over NFS: **1 TB in ~20 minutes**.
+- ⏱ Measured order of magnitude over NFS: **1 TB in ~20 minutes** (source array on 10 Gb/s (the limiting factor), Proxmox array on 25 Gb/s; throughput tops out at the
+  practical maximum of the source link).
 - ⚠️ Added for publication and **not proven in production**: non-file storage (LVM-thin, ZFS, Ceph, through
   `qm disk import`), script-driven `DISK_FORMAT=raw`, single node without HA. The single-stream HTTPS fallback
   reuses a mechanism used during the migration (then multi-stream), reduced to one connection.

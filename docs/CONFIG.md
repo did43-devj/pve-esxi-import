@@ -54,7 +54,9 @@ Rien n'est jamais écrit sur la baie. `NFS_MOUNTOPTS` permet d'ajuster les optio
 Pour retrouver l'export d'un datastore : vSphere > Datastore > Configurer > *Serveur / Dossier*, ou
 `esxcli storage nfs list` sur l'ESXi.
 
-Ordre de grandeur mesuré : **une VM de 1 To en ~20 minutes** (~850 Mo/s), selon la baie et le réseau.
+Ordre de grandeur mesuré : **une VM de 1 To en ~20 minutes** (~850 Mo/s), avec une baie source en 10 Gb/s et une
+baie Proxmox en 25 Gb/s. Le lien 10 Gb/s de la source était le facteur limitant : le débit dépend d'abord du
+maillon le plus lent (baie source, réseau, baie de destination).
 
 ## Repli HTTPS mono-flux (datastores non NFS)
 

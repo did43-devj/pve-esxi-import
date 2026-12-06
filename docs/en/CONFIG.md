@@ -53,7 +53,9 @@ unmounts. Nothing is ever written to the array. `NFS_MOUNTOPTS` lets you tune th
 To find a datastore's export: vSphere > Datastore > Configure > *Server / Folder*, or
 `esxcli storage nfs list` on the ESXi host.
 
-Measured order of magnitude: **a 1 TB VM in ~20 minutes** (~850 MB/s), depending on the array and network.
+Measured order of magnitude: **a 1 TB VM in ~20 minutes** (~850 MB/s), with a source array on 10 Gb/s and a Proxmox
+array on 25 Gb/s. The source's 10 Gb/s link was the limiting factor: throughput depends first on the slowest link
+in the chain (source array, network, destination array).
 
 ## Single-stream HTTPS fallback (non-NFS datastores)
 
