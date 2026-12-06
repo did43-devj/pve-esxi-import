@@ -1,4 +1,4 @@
-# proxmox-esxi-import : migrer des VM VMware ESXi vers Proxmox VE
+# pve-esxi-import : migrer des VM VMware ESXi vers Proxmox VE
 
 > [English version](README.en.md)
 
@@ -14,7 +14,7 @@ Windows Server 2016 à 2022, appliances d'éditeurs), depuis les hôtes ESXi d'u
 > Ce code est **donné, pas maintenu**. Il est né d'une migration précise et a été **écrit avec l'aide d'une IA**
 > (« vibe coding »), puis éprouvé en production. Il est publié pour servir de **base à adapter** :
 > **lisez-le, comprenez-le et testez-le sur une VM sans enjeu** avant tout usage réel.
-> Pas de support, pas de feuille de route. Les forks sont les bienvenus.
+> Pas de support, pas de feuille de route. Issues et pull requests sont désactivées : pour corriger ou adapter, forkez.
 
 ## Pourquoi ce script ?
 
@@ -36,7 +36,7 @@ L'assistant natif (Datacenter > Stockage > ESXi) est très bien pour quelques VM
 | | Assistant natif | esxi-import.sh |
 |---|---|---|
 | Lecture des disques | via l'API HTTPS d'ESXi (`hostd`) | **NFS direct en lecture seule**, sans solliciter `hostd` ; repli HTTPS mono-flux |
-| Débit observé | limité par `hostd` (une connexion HTTPS) | NFS : **une VM de 1 To en ~20 min** en conditions réelles (~850 Mo/s : baie source en 10 Gb/s (le facteur limitant), baie Proxmox en 25 Gb/s) |
+| Débit observé | limité par `hostd` (une connexion HTTPS) | NFS : **une VM de 1 To en ~20 min** mesurée (~850 Mo/s, plafonné par le lien 10 Gb/s de la baie source) |
 | Pilotes VirtIO Windows | à installer après coup | **injectés hors-ligne** (virt-v2v) : boot virtio-scsi direct |
 | VMware Tools | restent installés | retirés proprement (Windows) / purgés (Linux) |
 | IP statique Windows | perdue (nouvelle carte) | **réappliquée** au 1er démarrage |
@@ -98,17 +98,50 @@ votre accès au stockage source est différent.
 - Paquets : `libguestfs-tools`, `ntfs-3g` ; `virt-v2v` et `rhsrvany` sont installés au besoin.
 - [`govc`](https://github.com/vmware/govmomi/releases) : **quasi obligatoire**. Sans lui, trois garde-fous sont inactifs : vérification que la VM est bien enregistrée sur cet hôte, arrêt propre de la source, quarantaine.
 - Pour Windows : l'ISO [`virtio-win`](https://github.com/virtio-win/virtio-win-pkg-scripts) déposée sur un stockage ISO.
+- **Sécurité** : le script ne vérifie pas le certificat TLS des hôtes ESXi (`curl -k`, `GOVC_INSECURE=1`) et passe
+  le mot de passe ESXi en argument de `curl` (visible dans `ps` par root le temps de l'appel). À lancer depuis un nœud
+  et un réseau d'administration de confiance.
 
 ## Démarrage rapide
 
 ```bash
 apt install libguestfs-tools ntfs-3g   # + govc : https://github.com/vmware/govmomi/releases
-git clone <url-du-dépôt> && cd pve-esxi-import
+git clone https://github.com/did43-devj/pve-esxi-import.git && cd pve-esxi-import
 cp esxi-import.conf.example esxi-import.conf
 nano esxi-import.conf                  # NFSMAP (recommandé), NETMAP, bridges…
 ./esxi-import.sh preflight             # vérifie outils, configuration, accès ESXi et NFS
 ./esxi-import.sh list                  # inventaire
 ./esxi-import.sh import "MaVM"         # migration interactive (proposition modifiable)
+```
+
+Exemple de sortie (noms et adresses fictifs, couleurs retirées) :
+
+```text
+$ ./esxi-import.sh list
+NOM                                OS       ETAT    DISQUE    DATASTORE              IMPORTABLE     MIGRATION
+----------------------------------------------------------------------------------------------------------------
+srv-web01                          linux    ON      40GB      datastore-nfs-01       oui            —
+srv-app02                          windows  OFF     120GB     datastore-nfs-01       oui            —
+srv-db03                           linux    OFF     500GB     datastore-nfs-02       NON (snap!)    —
+srv-old04                          linux    OFF     20GB      datastore-nfs-02       oui            MigrateOK
+
+$ ./esxi-import.sh import "srv-web01"
+ ┌─ IMPORT VM ──────────────────────────────────────────────
+ │  Source VMware : srv-web01  (datastore-nfs-01)
+ │  [n] Nom VM    : srv-web01
+ │  [c] vCPU      : 2  (1 socket × 2 cœurs · x86-64-v2-AES)
+ │  [r] RAM       : 4096 Mo
+ │  [s] Stockage  : vmstore1  (équilibré · 42 VM · 3.1TB libre)
+ │      OS / FW   : debian12_64Guest → linux · l26 · seabios · q35
+ │      VMID      : 100    (scsihw virtio-scsi-single · scsi0 · discard+iothread+ssd · cache=none · agent+trim)
+ │      Transport : NFS lecture seule  ← 192.0.2.50:/export/vmware
+ │      Disque 0  : 40GB
+ │      Réseau    : 1 carte(s) virtio
+ │        net0 MAC 00:50:56:00:00:01  bridge=vnet-srv   [auto(map) ← 'PG-Serveurs']
+ │  ● Boot disque : virtio-scsi
+ │  Démarrage  : HA activé (démarre la VM + rebalance CRS)
+ └──────────────────────────────────────────────────────────
+  [o] importer  [h]HA on/off  [v]ancienne→SATA [n]nom [c]vCPU [r]RAM [s]stockage [a]annuler :
 ```
 
 Le plus simple pour l'accès ESXi : déclarer l'hôte dans Proxmox (*Datacenter > Stockage > Ajouter > ESXi*).
@@ -150,7 +183,8 @@ Le script est conçu pour une migration **massive** sans casse. Il refuse ou s'a
 - La source n'est mise en **quarantaine** qu'après validation : en mode automatique, seulement si l'agent et l'IP de la
   nouvelle VM remontent. Sinon, la source reste intacte et c'est à l'opérateur de trancher.
 - La quarantaine est **réversible** : carte reconnectée, nom d'origine remis, VM rallumée.
-- Le registre des VM migrées évite de migrer deux fois la même VM.
+- Le registre des VM migrées évite de migrer deux fois la même VM (attention : il vit dans `/var/tmp`, voir
+  [CONFIG](docs/CONFIG.md#fichiers-produits-sur-le-nœud)).
 
 ## Commandes
 
@@ -182,8 +216,8 @@ Variables utiles au lancement : `GUEST_PREP=0` pour un *lift-and-shift* pur, san
 
 - ✅ Validé en production : hôtes ESXi gérés par vCenter (attaqués directement, hôte par hôte), datastores NFS, stockage Proxmox partagé de type
   « répertoire », qcow2, Debian, Ubuntu, CentOS 7/8, Oracle Linux, SLES 12, Windows Server 2016 à 2022, BIOS et UEFI.
-- ⏱ Ordre de grandeur mesuré en NFS : **1 To en ~20 minutes** (baie source en 10 Gb/s (le facteur limitant), baie Proxmox en 25 Gb/s ; le débit plafonne au maximum
-  pratique du lien source).
+- ⏱ Ordre de grandeur mesuré en NFS : **1 To en ~20 minutes**, plafonné par le lien 10 Gb/s de la baie source (baie Proxmox
+  en 25 Gb/s).
 - ⚠️ Ajouté pour la publication et **non éprouvé en production** : stockages non-fichier (LVM-thin, ZFS, Ceph,
   via `qm disk import`), `DISK_FORMAT=raw` piloté par le script, nœud seul sans HA. Le repli HTTPS mono-flux reprend
   une mécanique utilisée pendant la migration (alors en multi-flux), simplifiée à une connexion.

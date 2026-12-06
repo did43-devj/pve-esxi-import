@@ -90,6 +90,10 @@ le nom (fixer le nom par un fichier `.link`), ou `eth0` (souvent sans souci). Co
 `/etc/systemd/network/10-ens192.link` contenant `[Match] MACAddress=<mac>` et `[Link] Name=ens192`.
 Pour une appliance, **tester le premier démarrage** avant de toucher quoi que ce soit.
 
+### Linux à plusieurs cartes réseau
+Le script remappe les cartes **par ordre, pas par MAC**. Après le premier démarrage, vérifier que chaque IP est sur
+la bonne carte et le bon VLAN (`ip -br link`, journal `/var/log/esxi-import-firstboot.log`).
+
 ### LVM réparti sur plusieurs disques
 Les outils libguestfs doivent recevoir **tous** les disques (`-a d0 -a d1 …`), sinon la racine ne se monte pas.
 

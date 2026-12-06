@@ -87,6 +87,10 @@ do), the name (pin the name with a `.link` file), or `eth0` (usually fine). Univ
 `/etc/systemd/network/10-ens192.link` containing `[Match] MACAddress=<mac>` and `[Link] Name=ens192`.
 For an appliance, **test the first boot** before touching anything.
 
+### Linux with several NICs
+The script remaps NICs **by order, not by MAC**. After the first boot, check that each IP is on the right NIC and
+VLAN (`ip -br link`, log `/var/log/esxi-import-firstboot.log`).
+
 ### LVM spread across several disks
 libguestfs tools must be given **all** the disks (`-a d0 -a d1 …`), otherwise the root file system cannot be mounted.
 

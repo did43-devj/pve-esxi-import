@@ -123,3 +123,6 @@ Contrôleur : `virtio-scsi-single`. Les vieux noyaux Linux sans virtio-scsi sont
 - `/var/tmp/esxi-import-<hôte>.cache` : cache d'inventaire (`list`, `search`) ;
 - `/var/tmp/esxi-import-migrated-<hôte>.log` : registre des VM validées ;
 - `/run/esxi-import.lock` : verrou (une seule migration à la fois **par nœud** : lancez les imports depuis un seul nœud).
+
+⚠️ `/var/tmp` est purgé par systemd-tmpfiles après 30 jours sans accès : sur une migration longue, sauvegardez le
+registre. Le renommage `[Proxmox]…` côté VMware reste la trace durable.

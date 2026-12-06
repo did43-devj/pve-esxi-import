@@ -15,6 +15,8 @@
 #
 # Projet partagé « en l'état » (AS-IS), NON maintenu : à lire, comprendre et adapter avant usage.
 # Auteur : Didier Paulin — Licence : EUPL-1.2 (voir LICENSE). Documentation : README.md et docs/.
+# Version : 1.0.1 — https://github.com/did43-devj/pve-esxi-import
+# SPDX-License-Identifier: EUPL-1.2
 #
 # Prérequis : VM source sans snapshot ; idéalement datastore exporté en NFS et joignable depuis le nœud Proxmox.
 #

@@ -122,3 +122,6 @@ Controller: `virtio-scsi-single`. Old Linux kernels without virtio-scsi are dete
 - `/var/tmp/esxi-import-<host>.cache`: inventory cache (`list`, `search`);
 - `/var/tmp/esxi-import-migrated-<host>.log`: registry of validated VMs;
 - `/run/esxi-import.lock`: lock (one migration at a time **per node**: run imports from a single node).
+
+⚠️ systemd-tmpfiles purges `/var/tmp` after 30 days without access: during a long migration, back up the registry.
+The `[Proxmox]…` rename on the VMware side remains the durable trace.
