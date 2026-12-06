@@ -8,7 +8,7 @@ hors-ligne** (pilotes VirtIO, agent qemu, initramfs, réseau), la démarre, suit
 puis **met la VM source en quarantaine** côté VMware (carte réseau déconnectée et renommage, réversibles).
 
 Il a servi à une migration réelle d'**environ 200 VM** (Debian, Ubuntu, RHEL/CentOS/Oracle Linux, SUSE,
-Windows Server 2016 à 2022, appliances d'éditeurs), d'un ESXi autonome vers un cluster Proxmox VE 9.
+Windows Server 2016 à 2022, appliances d'éditeurs), depuis les hôtes ESXi d'une ferme vCenter vers un cluster Proxmox VE 9.
 
 > **⚠️ Projet partagé « en l'état », non maintenu**
 > Ce code est **donné, pas maintenu**. Il est né d'une migration précise et a été **écrit avec l'aide d'une IA**
@@ -92,7 +92,9 @@ votre accès au stockage source est différent.
 - Un accès aux disques source : voir le tableau ci-dessus. En HTTPS, prévoir un espace temporaire égal aux données
   du disque. Seuls les disques « plats » (thick ou thin VMFS) passent ; les formats « sparse » exigent une lecture
   directe (NFS ou chemin local).
-- Accès HTTPS à l'ESXi (inventaire léger via le navigateur de datastore). Un ESXi autonome a été testé ; un vCenter n'a pas été testé.
+- Accès HTTPS à chaque hôte ESXi (inventaire léger via le navigateur de datastore). Le script s'adresse **directement
+  aux hôtes ESXi**, jamais à vCenter : il a servi sur des hôtes membres d'un cluster vCenter, et migre ainsi une
+  ferme entière, hôte par hôte. Un ESXi autonome expose la même interface.
 - Paquets : `libguestfs-tools`, `ntfs-3g` ; `virt-v2v` et `rhsrvany` sont installés au besoin.
 - [`govc`](https://github.com/vmware/govmomi/releases) : **quasi obligatoire**. Sans lui, trois garde-fous sont inactifs : vérification que la VM est bien enregistrée sur cet hôte, arrêt propre de la source, quarantaine.
 - Pour Windows : l'ISO [`virtio-win`](https://github.com/virtio-win/virtio-win-pkg-scripts) déposée sur un stockage ISO.
@@ -178,13 +180,13 @@ Variables utiles au lancement : `GUEST_PREP=0` pour un *lift-and-shift* pur, san
 
 ## Ce qui a été (ou non) éprouvé
 
-- ✅ Validé en production : ESXi autonome, datastores NFS, stockage Proxmox partagé de type
+- ✅ Validé en production : hôtes ESXi gérés par vCenter (attaqués directement, hôte par hôte), datastores NFS, stockage Proxmox partagé de type
   « répertoire », qcow2, Debian, Ubuntu, CentOS 7/8, Oracle Linux, SLES 12, Windows Server 2016 à 2022, BIOS et UEFI.
 - ⏱ Ordre de grandeur mesuré en NFS : **1 To en ~20 minutes**.
 - ⚠️ Ajouté pour la publication et **non éprouvé en production** : stockages non-fichier (LVM-thin, ZFS, Ceph,
   via `qm disk import`), `DISK_FORMAT=raw` piloté par le script, nœud seul sans HA. Le repli HTTPS mono-flux reprend
   une mécanique utilisée pendant la migration (alors en multi-flux), simplifiée à une connexion.
-- ❌ Hors champ : vCenter, VM avec snapshots, disques RDM, Windows antérieurs à 2012 R2.
+- ❌ Hors champ : passage par l'API vCenter (inutile, le script interroge les hôtes), VM avec snapshots, disques RDM, Windows antérieurs à 2012 R2.
 - Windows Server 2012 R2 : migré à la main en SATA + e1000, **non automatisé** (voir les pièges, section SHA-2).
 
 ## Auteur et licence

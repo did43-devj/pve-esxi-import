@@ -18,11 +18,15 @@ Vérifier le résultat avec `./esxi-import.sh preflight`.
 | `ESXI_HOST` | 1er stockage `esxi` de `/etc/pve/storage.cfg` | adresse de l'ESXi source |
 | `PW_FILE` | `/etc/pve/priv/storage/<id>.pw` | fichier contenant **uniquement** le mot de passe |
 | `ESXI_USER` | `root` | compte ESXi |
-| `DCPATH` | `ha-datacenter` | datacenter (valeur fixe d'un ESXi autonome) |
+| `DCPATH` | `ha-datacenter` | datacenter vu par l'hôte ; valeur fixe, y compris pour un ESXi géré par vCenter |
 
 **Plusieurs hôtes ESXi** : déclarez chacun comme stockage ESXi dans Proxmox. Avec `govc`, `import "<VM>"`
 **trouve seul l'hôte** qui porte la VM et bascule dessus. Pour forcer un hôte :
 `ESXI_HOST=192.0.2.11 PW_FILE=/etc/pve/priv/storage/esxi-b.pw ./esxi-import.sh import "<VM>"`.
+
+**Ferme vCenter** : c'est le cas d'origine. Le script ne se connecte jamais à vCenter ; il s'adresse directement à
+chaque hôte ESXi membre du cluster (un stockage ESXi par hôte dans Proxmox). Une ferme entière se migre ainsi, hôte
+par hôte.
 
 ## Accès direct aux disques source (recommandé)
 

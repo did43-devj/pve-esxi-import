@@ -49,7 +49,7 @@ fi
 export ESXI_HOST
 export PW_FILE="${PW_FILE:-/etc/pve/priv/storage/esxi.pw}"
 export ESXI_USER="${ESXI_USER:-root}"
-export DCPATH="${DCPATH:-ha-datacenter}"          # « ha-datacenter » = ESXi autonome (sans vCenter)
+export DCPATH="${DCPATH:-ha-datacenter}"          # « ha-datacenter » = vue locale de l'hôte (aussi s'il est géré par vCenter)
 export AUTO="${AUTO:-0}"                          # 1 = mode hands-off (sous-cmd 'migrate') : aucune question
 export TARGET_STORAGE="${TARGET_STORAGE:-local-lvm}"   # repli si aucun stockage d'images n'est détecté
 export LINUX_BRIDGE="${LINUX_BRIDGE:-vmbr0}"      # bridge par défaut (réseau VMware non mappé)

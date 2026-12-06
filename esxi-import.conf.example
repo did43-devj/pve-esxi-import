@@ -10,7 +10,7 @@
 #ESXI_HOST="192.0.2.10"
 #PW_FILE="/root/.esxi-import.pw"        # fichier contenant UNIQUEMENT le mot de passe (chmod 600)
 #ESXI_USER="root"
-#DCPATH="ha-datacenter"                 # ESXi autonome ; ne pas changer sauf cas particulier
+#DCPATH="ha-datacenter"                 # vue de l'hôte, même géré par vCenter ; ne pas changer
 
 # --- Transport : datastores VMware exportés en NFS (RECOMMANDÉ : ~1 To en 20 min) --
 # Nom du datastore tel qu'affiché dans ESXi  ->  serveur:/export  (monté en LECTURE SEULE sur le nœud Proxmox).

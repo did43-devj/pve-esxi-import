@@ -18,11 +18,14 @@ Check the result with `./esxi-import.sh preflight`.
 | `ESXI_HOST` | first `esxi` storage in `/etc/pve/storage.cfg` | address of the source ESXi |
 | `PW_FILE` | `/etc/pve/priv/storage/<id>.pw` | file containing **only** the password |
 | `ESXI_USER` | `root` | ESXi account |
-| `DCPATH` | `ha-datacenter` | datacenter (fixed value for a standalone ESXi) |
+| `DCPATH` | `ha-datacenter` | datacenter as seen by the host; fixed value, including for a vCenter-managed ESXi |
 
 **Several ESXi hosts**: add each one as an ESXi storage in Proxmox. With `govc`, `import "<VM>"` **finds the host**
 that owns the VM and switches to it. To force a host:
 `ESXI_HOST=192.0.2.11 PW_FILE=/etc/pve/priv/storage/esxi-b.pw ./esxi-import.sh import "<VM>"`.
+
+**vCenter farm**: this is the original use case. The script never connects to vCenter; it talks directly to each
+ESXi host in the cluster (one ESXi storage per host in Proxmox). A whole farm is migrated that way, host by host.
 
 ## Direct access to source disks (recommended)
 
